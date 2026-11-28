@@ -101,6 +101,9 @@ const shuffle = (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = 
 const fmtDur = (s) => { s = Math.round(s || 0); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const phone = () => window.innerWidth < 700;
+/* Pixels the card can actually show on the long side. A 1080p file already covers a Retina laptop; 4K only pays off on big high-density screens. */
+const needPx = () => window.innerHeight * Math.min(window.devicePixelRatio || 1, 2);
+const wantUltra = () => needPx() > 2200;
 
 function cleanTitle(t) {
   let s = t.replace(/^File:/, '')
@@ -205,7 +208,7 @@ async function fetchCommons(t, q) {
 function pexelsItem(v, topicId, q) {
   if (!v || !v.video_files || !v.video_files.length) return null;
   if ((v.duration || 0) < 4 || v.duration > 90) return null;
-  const target = phone() ? 1280 : 2160;
+  const target = phone() ? 1280 : wantUltra() ? 2160 : 1920;
   const files = v.video_files.filter((f) => /mp4/.test(f.file_type || '') && f.link && f.width && f.height && Math.max(f.width, f.height) >= 1080);
   if (!files.length) return null;
   files.sort((a, b) => Math.abs(Math.max(a.width, a.height) - target) - Math.abs(Math.max(b.width, b.height) - target));
@@ -260,7 +263,7 @@ function pixabayItem(v, topicId, q) {
   if ((v.duration || 0) < 4 || v.duration > 90) return null;
   if (PX_BLOCK.test(v.tags || '') || BLOCK.test(v.tags || '')) return null;
   const vs = v.videos;
-  const order = phone() ? ['medium', 'small', 'large'] : ['large', 'medium', 'small'];
+  const order = phone() ? ['medium', 'small', 'large'] : wantUltra() ? ['large', 'medium', 'small'] : ['medium', 'large', 'small'];
   const files = order.map((k) => vs[k]).filter((f) => f && f.url && Math.max(f.width || 0, f.height || 0) >= 1080);
   if (!files.length) return null;
   const best = files[0];
@@ -534,6 +537,7 @@ function ensureLoaded(it) {
   const video = $('video', it.node);
   if (!video || video.dataset.loaded) return;
   video.dataset.loaded = '1';
+  video.preload = 'auto';   // the tag says none so idle cards cost nothing; once a card is next in line it buffers ahead
   it.sources.forEach((s) => { const src = document.createElement('source'); src.src = s.src; src.type = s.type; video.appendChild(src); });
   video.load();
 }
@@ -556,7 +560,8 @@ function setActive(i) {
   state.items.forEach((x, j) => {
     if (x.kind !== 'clip') return;
     const d = Math.abs(j - i);
-    if (d <= 1) ensureLoaded(x); else if (d > 2) unload(x);
+    const ahead = j - i;
+    if (ahead >= -1 && ahead <= 2) ensureLoaded(x); else if (d > 3) unload(x);
     const video = $('video', x.node);
     if (video && j !== i && !video.paused) video.pause();
   });
