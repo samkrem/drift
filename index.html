@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0e13">
+<title>Drift</title>
+<meta name="description" content="A slow feed of the real world: landscapes, animals, skies, cities after dark and things being built. Real footage, freely shared.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0e13'/%3E%3Cpath d='M4 22c5-6 9-6 13-2s8 4 11-2' fill='none' stroke='%23e3a15a' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='9' r='3' fill='%23efe9dd'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- Left rail: wordmark, channels, saved -->
+  <aside class="rail-left" id="railLeft" aria-label="Channels and saved places">
+    <div class="rail-head">
+      <a class="wordmark" href="#" id="homeLink" aria-label="Drift, back to the start">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M4 22c5-6 9-6 13-2s8 4 11-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="23" cy="9" r="3" fill="var(--bone)"/></svg>
+        <span>Drift</span>
+      </a>
+      <p class="tagline">The world, unhurried.</p>
+      <button class="icon-btn drawer-close" id="drawerClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <nav class="channels" aria-label="Channels">
+      <h3 class="rail-label">Channels</h3>
+      <ul id="channelList" role="list"></ul>
+    </nav>
+
+    <section class="sources" aria-labelledby="sourcesLabel">
+      <h3 class="rail-label" id="sourcesLabel">Sources</h3>
+      <div class="source">
+        <div class="source-head"><strong>Pixabay</strong><span class="status" id="pixabayStatus">off</span></div>
+        <p class="hint-text">Free 4K drone, nature and city footage. Sign up at <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">pixabay.com/api/docs</a>, copy the key shown at the top of that page and paste it here. It stays in this browser.</p>
+        <form class="keyform" id="pixabayForm">
+          <input type="password" id="pixabayKey" placeholder="Pixabay API key" autocomplete="off" spellcheck="false">
+          <button type="submit" class="mini">Save</button>
+        </form>
+      </div>
+      <div class="source">
+        <div class="source-head"><strong>Pexels</strong><span class="status" id="pexelsStatus">off</span></div>
+        <p class="hint-text">Mostly vertical cinematic clips. New keys are paused at <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">pexels.com/api</a> right now; paste one here if you already have it.</p>
+        <form class="keyform" id="pexelsForm">
+          <input type="password" id="pexelsKey" placeholder="Pexels API key" autocomplete="off" spellcheck="false">
+          <button type="submit" class="mini">Save</button>
+        </form>
+      </div>
+      <div class="source">
+        <label class="switch"><input type="checkbox" id="useCommons"><span><strong>Wikimedia Commons</strong><br><span class="hint-text">Real places filmed by people and agencies, no key needed. Rougher than stock footage; off by default once you have a Pixabay key.</span></span></label>
+      </div>
+      <div class="source">
+        <div class="source-head"><strong>Instagram picks</strong><span class="status" id="picksCount"></span></div>
+        <p class="hint-text">Paste a public post or reel link. It shows up in the Picks channel through Instagram's own player.</p>
+        <form class="keyform" id="picksForm">
+          <input type="url" id="picksUrl" placeholder="https://www.instagram.com/p/…" autocomplete="off" spellcheck="false">
+          <button type="submit" class="mini">Add</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="saved" aria-labelledby="savedLabel">
+      <h3 class="rail-label" id="savedLabel">Saved places <span class="count" id="savedCount"></span></h3>
+      <ul id="savedList" role="list"></ul>
+      <p class="empty" id="savedEmpty">Nothing saved yet. Tap the bookmark on anything you want to find again.</p>
+    </section>
+
+    <footer class="rail-foot">
+      <p>Every clip is real footage, freely licensed and credited to whoever shot it. No ads, no algorithm, no infinite anything.</p>
+      <p class="keys"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>M</kbd> sound · <kbd>S</kbd> save · <kbd>N</kbd> notes · <kbd>H</kbd> hide</p>
+    </footer>
+  </aside>
+
+  <!-- Centre: the feed -->
+  <main class="stage-col">
+    <header class="topbar" id="topbar">
+      <button class="icon-btn" id="menuBtn" aria-label="Open channels and saved places">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="chips" id="chips" role="tablist" aria-label="Channels"></div>
+      <div class="explored" id="explored" title="Places you've seen this session">0</div>
+    </header>
+
+    <div class="feed" id="feed" tabindex="0" aria-live="polite"></div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <!-- Right rail: field notes -->
+  <aside class="notes" id="notes" aria-label="Field notes">
+    <div class="notes-head">
+      <h3 class="rail-label">Field notes</h3>
+      <button class="icon-btn notes-close" id="notesClose" aria-label="Close field notes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="notes-body" id="notesBody">
+      <p class="empty">Scroll to a clip and its notes land here: where it was shot, who shot it, and where to read more.</p>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim" hidden></div>
+</div>
+
+<template id="cardTpl">
+  <article class="card" tabindex="-1">
+    <div class="stage">
+      <div class="backdrop" aria-hidden="true"></div>
+      <video playsinline muted loop preload="none"></video>
+      <div class="veil"></div>
+      <div class="paused" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      </div>
+      <div class="embed" hidden></div>
+      <div class="broken" hidden>
+        <p>This clip wouldn't play in your browser.</p>
+        <a class="pill" target="_blank" rel="noopener">Open the source</a>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="eyebrow"><span class="dot"></span><span class="channel"></span><span class="sep">·</span><span class="dur"></span></div>
+      <h2 class="title"></h2>
+      <p class="credit"></p>
+    </div>
+    <div class="actions">
+      <button class="act sound" aria-label="Toggle sound">
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l4 4V6L7 10H4z"/><path d="M15 9a4 4 0 010 6M17.5 6.5a8 8 0 010 11"/></svg>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l4 4V6L7 10H4z"/><path d="M16 9l5 5M21 9l-5 5"/></svg>
+      </button>
+      <button class="act save" aria-label="Save this place">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>
+      </button>
+      <button class="act info" aria-label="Field notes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>
+      </button>
+      <button class="act share" aria-label="Copy link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/></svg>
+      </button>
+      <button class="act hide" aria-label="Not for me, hide this">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.5 10.6a2 2 0 002.9 2.9"/><path d="M6.6 6.7C4.4 8.1 3 10 3 12c0 0 3.5 6 9 6 1.6 0 3-.4 4.3-1.1M9.9 5.3A10 10 0 0112 5c5.5 0 9 7 9 7a15 15 0 01-2.6 3.2"/></svg>
+      </button>
+    </div>
+    <div class="progress"><i></i></div>
+  </article>
+</template>
+
+<script src="app.js?v=13"></script>
+</body>
+</html>
